@@ -3,6 +3,7 @@ import {editors} from './editor.js';
 import {batchImport} from './batch.js';
 import {codeList} from './codes.js';
 import {organize} from './organize.js';
+import {groupOrdering} from './group-order.js';
 
 const state={ready:false,open:false,csrf:'',groups:[],accounts:[]};
 let filter='*',syncId=0,idleTimer,idleAt=Infinity,absoluteAt=Infinity,locking=false;
@@ -26,13 +27,13 @@ $('theme').onclick=()=>{pref=({auto:'light',light:'dark',dark:'auto'})[pref]||'a
 
 async function request(action,data={}) {
     const options=action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify({...data,action})}:{};
-    const endpoint=['import','reorder'].includes(action)?'api.php?batch=1':!action&&barrier?'api.php?status=1':'api.php';
+    const endpoint=['import','reorder','group.reorder'].includes(action)?'api.php?batch=1':!action&&barrier?'api.php?status=1':'api.php';
     let r; try{r=await fetch(endpoint,{...options,cache:'no-store',credentials:'same-origin'});}
     catch {throw new Error('无法连接保险库，请检查网络后重试。');}
     let j; try{j=await r.json();}catch{throw new Error('服务器响应异常，请检查 PHP 配置和 HTTPS 连接。');}
     if(!r.ok) {
         if(r.status===401 && state.open) { closeLocal(); await sync(); }
-        throw new Error(j.error||'操作失败，请重试。');
+        const error=new Error(j.error||'操作失败，请重试。');error.status=r.status;throw error;
     }
     if(j.csrf) state.csrf=j.csrf;
     if(action && !['tick','codes'].includes(action) && state.open) scheduleLock();
@@ -54,7 +55,7 @@ function gate(){
     $('enter').textContent=setup?'创建保险库':'解锁'; $('gate').hidden=false;
 }
 function closeLocal(){
-    syncId++;state.open=false;state.accounts=[];state.groups=[];filter='*';clearTimeout(idleTimer);codes.clear();codes.begin();organizer.reset();
+    syncId++;state.open=false;state.accounts=[];state.groups=[];filter='*';clearTimeout(idleTimer);codes.clear();codes.begin();organizer.reset();groupOrder.reset();
     $('settings').open=false;$('groups-open').hidden=$('display-option').hidden=true;
     for(const d of document.querySelectorAll('dialog[open]'))d.close();
     ['tabs','rows','compact-group','group-list','group','icon-preview'].forEach(id=>$(id).replaceChildren());
@@ -89,7 +90,8 @@ $('login-form').onsubmit=e=>{e.preventDefault();busy($('enter'),$('gate-error'),
     await request(state.ready?'unlock':'setup',{username:$('login-name').value,password,token:$('setup-token').value.trim()}); $('login-form').reset();
     latch(false);try{localStorage.removeItem(lockKey);}catch{}await sync(); $('add').focus();
 });};
-const edit=editors({state,filter:()=>filter,post:request,sync}).edit;
+const {edit,groups}=editors({state,filter:()=>filter,post:request,sync});
+const groupOrder=groupOrdering({state,post:request,refresh:async()=>{await sync();if(state.open&&$('group-dialog').open)groups(true);}});
 const organizer=organize({state,post:request,sync,render:renderRows,clearCodes:()=>codes.clear()});
 const codes=codeList({state,post:request,sync,render:renderRows,selecting:organizer.mode});
 batchImport({state,filter:()=>filter,post:request,sync});
@@ -101,12 +103,15 @@ $('add').onclick=()=>edit();
 function changeFilter(id,tab=false){filter=id;codes.clear();renderTabs();renderRows();if(tab)$('tabs').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
 $('compact-group').onchange=e=>changeFilter(e.target.value);
 function renderTabs(){
+    groupOrder.cancel();
     const n=new Map(); for(const a of state.accounts)n.set(a.group,(n.get(a.group)||0)+1);
     const choices=[['*','全部',state.accounts.length],...state.groups.map(g=>[g.id,g.name,n.get(g.id)||0])];
     if(n.get(''))choices.push(['','未分组',n.get('')]);
     $('compact-group').replaceChildren(...choices.map(([id,name,count])=>new Option(name+' · '+count,id)));$('compact-group').value=filter;
     const nodes=choices.map(([id,name,count])=>{
-        const b=btn(name,'tab',()=>changeFilter(id,true));if(id!=='*')b.dataset.dropGroup=id;b.setAttribute('aria-pressed',String(filter===id)); b.append(el('small',String(count))); return b;
+        const b=btn(name,'tab',()=>changeFilter(id,true));if(id!=='*')b.dataset.dropGroup=id;
+        if(id&&id!=='*'){b.dataset.orderId=id;if(state.groups.length>1)b.title='拖动调整「'+name+'」的位置';}
+        b.setAttribute('aria-pressed',String(filter===id)); b.append(el('small',String(count))); return b;
     });
     $('tabs').replaceChildren(...nodes);
 }

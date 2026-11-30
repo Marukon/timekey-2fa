@@ -24,6 +24,7 @@ function dispatch(): array {
                 return ['ready'=>$state['ready'],'named'=>$state['named'],'open'=>false,'csrf'=>$_SESSION['csrf']];
             }
             $state['orderRev']=$v['orderRev'] ?? 0;
+            $state['groupOrderRev']=$v['groupOrderRev'] ?? 0;
             $state['groups']=array_values($v['groups']);
             $state['accounts']=array_values(array_map('publicAccount',$v['accounts']));
         }
@@ -76,6 +77,7 @@ function dispatch(): array {
             case 'import': return importAccounts($v,$in);
             case 'move': return moveAccounts($v,$in);
             case 'reorder': return reorderAccounts($v,$in);
+            case 'group.reorder': return reorderEntries($v,$in,'groups');
             case 'save': return ['account'=>saveAccount($v,$in)];
             case 'remove':
                 $a=account($v,$in['id'] ?? null); matchRev($a,$in);

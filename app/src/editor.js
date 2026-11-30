@@ -55,23 +55,32 @@ export function editors(ctx) {
         await ctx.post('remove',{id:a.id,rev:a.rev}); dlg.close(); await ctx.sync(); toast('账号已删除');
     }); };
     const gdlg=$('group-dialog');
-    function groups() {
-        const list=$('group-list'); list.replaceChildren();
+    function groups(keepDrafts=false) {
+        const list=$('group-list'),drafts=new Map();
+        if(keepDrafts)for(const form of list.querySelectorAll('.group-entry')){const input=form.querySelector('input');if(input.value!==input.defaultValue)drafts.set(form.dataset.orderId,input.value);}
+        list.replaceChildren();const hint=$('group-order-hint');hint.textContent='拖动左侧把手，或点箭头调整分组顺序。';hint.hidden=ctx.state.groups.length<2;
         if(!ctx.state.groups.length) list.append(el('p','还没有自定义分组。','muted group-empty'));
-        for(const g of ctx.state.groups) {
-            const input=el('input'); input.value=g.name; input.maxLength=32; input.setAttribute('aria-label','分组名称：'+g.name);
-            const form=el('form','','group-entry'); const save=el('button','重命名'); save.disabled=true;
+        for(const [i,g] of ctx.state.groups.entries()) {
+            const input=el('input');input.defaultValue=g.name;input.value=drafts.get(g.id)??g.name;input.maxLength=32;input.setAttribute('aria-label','分组名称：'+g.name);
+            const form=el('form','','group-entry');form.dataset.orderId=g.id;
+            const grip=el('span','⠿','group-grip');grip.setAttribute('aria-hidden','true');grip.title='拖动分组';
+            const actions=el('div','','group-tools');
+            for(const [step,arrow,label] of [[-1,'↑','上移'],[1,'↓','下移']]){
+                const b=el('button',arrow,'group-step');b.type='button';b.dataset.step=step;b.title=label+'「'+g.name+'」';
+                b.setAttribute('aria-label',b.title);b.disabled=step<0?i===0:i===ctx.state.groups.length-1;actions.append(b);
+            }
+            const save=el('button','重命名');save.disabled=!input.value.trim()||input.value.trim()===g.name;
             input.oninput=()=>save.disabled=!input.value.trim() || input.value.trim()===g.name;
             form.onsubmit=e=>{e.preventDefault();busy(save,$('group-error'),async()=>{await ctx.post('group.save',{id:g.id,rev:g.rev,name:input.value}); await ctx.sync(); groups(); toast('分组已更新');});};
             const remove=btn('删除','danger-text',()=>ask('删除分组？','「'+g.name+'」中的账号将保留在“未分组”中。',async()=>{
                 await ctx.post('group.remove',{id:g.id,rev:g.rev}); await ctx.sync(); groups(); toast('分组已删除');
             }));
-            form.append(input,save,remove); list.append(form);
+            actions.append(save,remove);form.append(grip,input,actions);list.append(form);
         }
     }
     $('groups-open').onclick=()=>{groups(); $('group-form').reset(); $('group-error').textContent=''; gdlg.showModal();};
     $('group-form').onsubmit=e=>{e.preventDefault();busy(e.submitter||$('group-form').querySelector('button'),$('group-error'),async()=>{
         await ctx.post('group.save',{name:$('group-name').value}); await ctx.sync(); groups(); $('group-form').reset(); $('group-name').focus(); toast('分组已创建');
     });};
-    return {edit};
+    return {edit,groups};
 }

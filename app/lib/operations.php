@@ -20,19 +20,21 @@ function moveAccounts(array &$vault,array $in): array {
     }
     return ['moved'=>$count];
 }
-function reorderAccounts(array &$vault,array $in): array {
-    $revision=$vault['orderRev'] ?? 0;
-    if (($in['orderRev'] ?? null)!==$revision) throw new Problem('账号顺序已在其他页面修改，请按最新顺序重试。',409);
+function reorderAccounts(array &$vault,array $in): array { return reorderEntries($vault,$in,'accounts'); }
+function reorderEntries(array &$vault,array $in,string $collection): array {
+    [$revKey,$label]=$collection==='groups'?['groupOrderRev','分组']:['orderRev','账号'];
+    $revision=$vault[$revKey] ?? 0;
+    if (($in['orderRev'] ?? null)!==$revision) throw new Problem($label.'顺序已在其他页面修改，请按最新顺序重试。',409);
     $ids=$in['ids'] ?? null;
-    if (!is_array($ids)||!array_is_list($ids)) throw new Problem('账号顺序格式无效。');
-    if (count($ids)!==count($vault['accounts'])) throw new Problem('账号列表已更新，请重试。',409);
+    if (!is_array($ids)||!array_is_list($ids)) throw new Problem($label.'顺序格式无效。');
+    if (count($ids)!==count($vault[$collection])) throw new Problem($label.'列表已更新，请重试。',409);
     $ordered=[];
     foreach($ids as $id){
-        if(!is_string($id)||!isset($vault['accounts'][$id])||isset($ordered[$id])) throw new Problem('账号列表已更新，请重试。',409);
-        $ordered[$id]=$vault['accounts'][$id];
+        if(!is_string($id)||!isset($vault[$collection][$id])||isset($ordered[$id])) throw new Problem($label.'列表已更新，请重试。',409);
+        $ordered[$id]=$vault[$collection][$id];
     }
-    $vault['accounts']=$ordered;
-    return ['orderRev'=>$vault['orderRev']=$revision+1];
+    $vault[$collection]=$ordered;
+    return ['orderRev'=>$vault[$revKey]=$revision+1];
 }
 function exportAccounts(array $vault,mixed $refs): array {
     $data=[];
