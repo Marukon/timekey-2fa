@@ -1,0 +1,9 @@
+/private/
+/node_modules/
+.env
+.env.*
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+timekey-2fa-????-??-??.json

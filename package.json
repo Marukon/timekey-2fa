@@ -1,0 +1,10 @@
+{
+  "name": "timekey-2fa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bin/build.mjs",
+    "test": "node --test tests/migration.mjs"
+  },
+  "devDependencies": {"esbuild":"0.28.2"}
+}
