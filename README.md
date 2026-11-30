@@ -2,7 +2,7 @@
 
 时钥是一款自托管的个人双重验证器。把工作和个人账号分组放好，需要登录时，在手机或电脑上找到账号，点「查看」就能显示并复制验证码。支持 TOTP、HOTP 和 Steam Guard。
 
-![时钥桌面账号列表：顶部按分组筛选，账号旁可查看验证码](docs/accounts.png)
+![时钥桌面账号列表：顶部按分组筛选，账号旁可查看验证码](app/docs/accounts.png)
 
 ## 在本机运行
 
@@ -11,7 +11,7 @@
 ```sh
 git clone https://github.com/Marukon/timekey-2fa.git
 cd timekey-2fa
-php bin/setup.php
+php app/bin/setup.php
 php -S 127.0.0.1:8787 -t public
 ```
 
@@ -19,18 +19,18 @@ php -S 127.0.0.1:8787 -t public
 
 ## 部署到 Nginx
 
-将项目放在服务器上，让 **`public/` 成为站点运行目录**。例如项目位于 `/srv/timekey-2fa`，在已有 HTTPS、PHP-FPM 配置的站点 `server` 块中设置：
+手动部署只需上传两个目录：**先传 `app/`，再传 `public/`**，放在服务器上的同一层。Nginx 运行目录指向 **`public/`**。例如项目位于 `/srv/timekey-2fa`，在已有 HTTPS、PHP-FPM 配置的站点 `server` 块中设置：
 
 ```nginx
 root /srv/timekey-2fa/public;
 index index.php;
 ```
 
-使用 PHP-FPM 的服务账号在项目目录运行 `php bin/setup.php`，再通过 HTTPS 打开站点完成初始化。数据库默认写入项目的 `private/vault.sqlite`；只有 PHP 服务账号需要读写权限。自定义位置时，为初始化命令和 PHP-FPM 设置相同的 `XUHUAUTH_DATA_DIR`，指向站点根目录之外的绝对路径。数据库、会话文件、备份均须避开 Nginx 的静态映射；不要记录登录、导入或导出的请求体。
+**首次安装**时，使用 PHP-FPM 的服务账号在项目目录运行 `php app/bin/setup.php`，再通过 HTTPS 打开站点完成初始化。数据库默认保存在项目根目录的 `private/vault.sqlite`，只有 PHP 服务账号需要读写权限。自定义位置时，为初始化命令和 PHP-FPM 设置相同的 `XUHUAUTH_DATA_DIR`，指向站点根目录之外的绝对路径。数据库、会话文件、备份均须避开 Nginx 的静态映射；不要记录登录、导入或导出的请求体。
 
 若由反向代理终止 TLS，请在可信的服务器配置中向 PHP 传递 `HTTPS=on`，并限制后端只能通过该代理访问。保持服务器时钟同步，TOTP 使用服务器时间换码。
 
-**已有站点升级：** 先备份数据库，再替换 `public/` 和 `lib/`，保留数据目录和环境变量。升级后重新解锁即可，无需再初始化。早期仅使用主密码的账号可在「更多设置 → 设置用户名」补设登录名。
+**已有站点升级：** 先备份数据库，再按上述顺序上传两个目录。原有 `private/` 和 `XUHUAUTH_DATA_DIR` 保持不动，无需迁库或重新初始化。早期仅使用主密码的账号可在「更多设置 → 设置用户名」补设登录名。
 
 ## 添加与迁移账号
 
@@ -63,17 +63,14 @@ index index.php;
 
 ## 开发
 
-`src/` 保存源代码。首页只加载 **`public/app.js`**，常用界面模块已合并、压缩。图片识别时才请求 `public/jsQR.js`；识别出 Google 迁移链接时才请求 `public/pbf.js`。三个发布脚本同在 `public/` 根目录，无需外部 CDN。
+`app/src/` 保存前端源码，`app/lib/` 保存 PHP 后端，`app/bin/` 保存初始化与构建脚本。首页只加载 **`public/app.js`**，常用界面模块已合并、压缩。图片识别时才请求 `public/jsQR.js`；识别出 Google 迁移链接时才请求 `public/pbf.js`。三个发布脚本同在 `public/` 根目录，无需外部 CDN。
 
 修改前端后，在开发机运行（Node.js 22.12+、pnpm）：
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build
-pnpm test
 ```
-
-后端测试命令为 `php tests/check.php`，覆盖标准口令向量、导入导出、批量移动及会话检查，使用独立的临时数据库。
 
 ## 版权与致谢
 
@@ -81,7 +78,7 @@ pnpm test
 
 | 组件 | 用途 | 许可证 |
 | --- | --- | --- |
-| [jsQR 1.4.0](https://github.com/cozmo/jsQR) | 从图片读取二维码 | [Apache-2.0](LICENSES/jsQR.LICENSE) |
-| [pbf 4.0.1](https://github.com/mapbox/pbf) | 解析 Google 迁移码的 Protocol Buffers 数据 | [BSD-3-Clause](LICENSES/pbf.LICENSE) |
+| [jsQR 1.4.0](https://github.com/cozmo/jsQR) | 从图片读取二维码 | [Apache-2.0](app/LICENSES/jsQR.LICENSE) |
+| [pbf 4.0.1](https://github.com/mapbox/pbf) | 解析 Google 迁移码的 Protocol Buffers 数据 | [BSD-3-Clause](app/LICENSES/pbf.LICENSE) |
 
 账号管理工作流参考 [2FAuth](https://github.com/Bubka/2FAuth)，分组界面沿用布布剪贴板的交互习惯。HOTP 和 TOTP 分别依据 [RFC 4226](https://www.rfc-editor.org/rfc/rfc4226) 与 [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) 实现。

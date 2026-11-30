@@ -1,4 +1,4 @@
-<?php require dirname(__DIR__) . '/lib/http.php'; ?>
+<?php require dirname(__DIR__) . '/app/lib/http.php'; ?>
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>时钥 · TimeKey 2FA</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=<?=filemtime(__DIR__.'/style.css')?>"><script type="module" src="app.js?v=<?=filemtime(__DIR__.'/app.js')?>"></script></head>
@@ -25,7 +25,7 @@
 <main class="shell">
 <p id="loading" role="status">正在打开保险库…</p>
 <section id="gate" hidden><div class="gate-card"><img src="mark.svg" width="49" height="49" alt=""><p class="eyebrow">PERSONAL VAULT</p><h1 id="gate-title">解锁保险库</h1><p id="gate-sub" class="muted"></p>
-<form id="login-form"><div id="setup-row" hidden><label for="setup-token">一次性初始化码</label><input id="setup-token" autocomplete="off" spellcheck="false"><p class="hint">在服务器运行 <code>php bin/setup.php</code> 获取。</p></div>
+<form id="login-form"><div id="setup-row" hidden><label for="setup-token">一次性初始化码</label><input id="setup-token" autocomplete="off" spellcheck="false"><p class="hint">在服务器运行 <code>php app/bin/setup.php</code> 获取。</p></div>
 <div id="username-row" hidden><label for="login-name">登录用户名</label><input id="login-name" name="username" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
 <label for="password">主密码</label><input id="password" type="password" required autocomplete="current-password">
 <div id="repeat-row" hidden><label for="repeat">确认主密码</label><input id="repeat" type="password" autocomplete="new-password"></div>

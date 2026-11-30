@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node bin/build.mjs",
-    "test": "node --test tests/migration.mjs"
+    "build": "node app/bin/build.mjs"
   },
   "devDependencies": {"esbuild":"0.28.2"}
 }

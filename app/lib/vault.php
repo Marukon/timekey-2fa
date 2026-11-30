@@ -18,9 +18,10 @@ function db(): PDO {
     static $db;
     if ($db) return $db;
     umask(0077);
-    $dir = getenv('XUHUAUTH_DATA_DIR') ?: dirname(__DIR__) . '/private';
+    $projectRoot = dirname(__DIR__, 2);
+    $dir = getenv('XUHUAUTH_DATA_DIR') ?: $projectRoot . '/private';
     if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) throw new RuntimeException('无法创建数据目录');
-    assertPrivateDir($dir,dirname(__DIR__).'/public');
+    assertPrivateDir($dir,$projectRoot.'/public');
     if (PHP_SAPI!=='cli' && !empty($_SERVER['DOCUMENT_ROOT'])) assertPrivateDir($dir,$_SERVER['DOCUMENT_ROOT']);
     $db = new PDO('sqlite:' . $dir . '/vault.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec("PRAGMA busy_timeout=5000;
@@ -78,7 +79,7 @@ function createVault(string $token, string $password, ?string $username=null): s
     return txn(function ($db) use ($token, $password, $username) {
         if (vaultReady()) throw new Problem('保险库已经启用，请刷新后解锁。', 409);
         $verifier = $db->query('SELECT verifier FROM setup WHERE id=1')->fetchColumn();
-        if (!$verifier || !hash_equals($verifier, hash('sha256', $token))) throw new Problem('初始化码无效，请在服务器运行 php bin/setup.php 获取。', 403);
+        if (!$verifier || !hash_equals($verifier, hash('sha256', $token))) throw new Problem('初始化码无效，请在服务器运行 php app/bin/setup.php 获取。', 403);
         $salt = random_bytes(16); $key = derive($password, $salt);
         $db->prepare('INSERT INTO vault VALUES(1,?,?)')->execute([base64_encode($salt), sealVault(['groups'=>[], 'accounts'=>[]], $key)]);
         $db->exec('DELETE FROM setup');

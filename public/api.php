@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/lib/http.php';
-require dirname(__DIR__) . '/lib/operations.php';
+require dirname(__DIR__) . '/app/lib/http.php';
+require dirname(__DIR__) . '/app/lib/operations.php';
 header('Content-Type: application/json; charset=utf-8');
 ini_set('display_errors','0');
 
