@@ -6,7 +6,7 @@ export function el(tag, text = '', cls = '') {
     return node;
 }
 export function glyph(name) {
-    const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), use=document.createElementNS(ns,'use');
+    const ns='http://<scrubbed-url-domain>/2000/svg', svg=document.createElementNS(ns,'svg'), use=document.createElementNS(ns,'use');
     use.setAttribute('href','#i-'+name); svg.setAttribute('aria-hidden','true'); svg.append(use); return svg;
 }
 export function btn(label, cls, action) {
@@ -34,3 +34,14 @@ export function ask(title,message,execute) {
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('confirm').addEventListener('close',()=>{$('confirm-yes').onclick=null; $('confirm-text').textContent='';});
+// A keyboard-only alternative to reaching for the search field. Never hijack text entry or dialogs.
+document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const active=document.activeElement;
+    const typing=active && (active.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(active.tagName));
+    if (event.key==='/' && !typing && !$('workspace').hidden && !document.querySelector('dialog[open]')) {
+        event.preventDefault(); $('search').focus();
+    } else if (event.key==='Escape' && active===$('search')) {
+        active.blur();
+    }
+});
