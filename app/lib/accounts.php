@@ -73,6 +73,9 @@ function saveAccount(array &$v, array $in): array {
     integer($digits,1,10,'位数');
     $period = integer($in['period'] ?? 30,1,3600,'周期');
     $counter = integer($in['counter'] ?? 0,0,9007199254740991,'计数器');
+    // An already issued HOTP value must not become available again through an ordinary edit.
+    if ($old && $old['type']==='hotp' && $type==='hotp' && $counter < $old['counter'])
+        throw new Problem('HOTP 计数器不能回退，请刷新账号后重试。',409);
     if ($type==='steamtotp' && ($algorithm!=='SHA1' || $digits!==5 || $period!==30)) throw new Problem('Steam Guard 使用 SHA1、5 位字符和 30 秒周期。');
     $secret = $old && ($in['secret'] ?? '') === '' ? $old['secret'] : normalizeSecret($in['secret'] ?? '');
     $icon = iconData($in['icon'] ?? '');
