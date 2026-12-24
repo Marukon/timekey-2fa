@@ -8,6 +8,8 @@ header("Cache-Control: no-store");
 header("Referrer-Policy: no-referrer");
 header("X-Content-Type-Options: nosniff");
 header("X-Frame-Options: DENY");
+header("Cross-Origin-Resource-Policy: same-origin");
+header("X-Permitted-Cross-Domain-Policies: none");
 header("Permissions-Policy: camera=(), microphone=(), geolocation=()");
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 if (!$https && !$loopback) { http_response_code(403); exit('请使用 HTTPS 访问，或在本机通过 localhost 打开。'); }
