@@ -34,14 +34,3 @@ export function ask(title,message,execute) {
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('confirm').addEventListener('close',()=>{$('confirm-yes').onclick=null; $('confirm-text').textContent='';});
-// A keyboard-only alternative to reaching for the search field. Never hijack text entry or dialogs.
-document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
-    const active=document.activeElement;
-    const typing=active && (active.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(active.tagName));
-    if (event.key==='/' && !typing && !$('workspace').hidden && !document.querySelector('dialog[open]')) {
-        event.preventDefault(); $('search').focus();
-    } else if (event.key==='Escape' && active===$('search')) {
-        active.blur();
-    }
-});
